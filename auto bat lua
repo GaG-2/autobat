@@ -1,0 +1,149 @@
+-- SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+-- SETTINGS
+local AUTO_ON = false
+local HITBOX_SIZE = 120
+local HITBOX_TRANSPARENCY = 0.85
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "Enchancer Bat"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 160, 0, 140)
+frame.Position = UDim2.new(0.85, 0, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+-- UICorner for better visuals
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 8)
+frameCorner.Parent = frame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "Coziest Bat"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.FredokaOne
+title.TextScaled = true
+title.Parent = frame
+
+-- Auto Hit Button
+local autoBtn = Instance.new("TextButton")
+autoBtn.Size = UDim2.new(1, -20, 0, 30)
+autoBtn.Position = UDim2.new(0, 10, 0, 40)
+autoBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+autoBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+autoBtn.Font = Enum.Font.GothamBold
+autoBtn.TextScaled = true
+autoBtn.Text = "Auto Hit: OFF"
+autoBtn.Parent = frame
+
+local autoBtnCorner = Instance.new("UICorner")
+autoBtnCorner.CornerRadius = UDim.new(0, 6)
+autoBtnCorner.Parent = autoBtn
+
+-- Hitbox Button
+local hitboxBtn = Instance.new("TextButton")
+hitboxBtn.Size = UDim2.new(1, -20, 0, 30)
+hitboxBtn.Position = UDim2.new(0, 10, 0, 80)
+hitboxBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+hitboxBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+hitboxBtn.Font = Enum.Font.GothamBold
+hitboxBtn.TextScaled = true
+hitboxBtn.Text = "Hitbox: " .. HITBOX_SIZE
+hitboxBtn.Parent = frame
+
+local hitboxBtnCorner = Instance.new("UICorner")
+hitboxBtnCorner.CornerRadius = UDim.new(0, 6)
+hitboxBtnCorner.Parent = hitboxBtn
+
+-- BUTTONS
+autoBtn.MouseButton1Click:Connect(function()
+	AUTO_ON = not AUTO_ON
+	autoBtn.Text = AUTO_ON and "Auto Hit: ON" or "Auto Hit: OFF"
+	autoBtn.BackgroundColor3 = AUTO_ON and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(25, 25, 25)
+end)
+
+hitboxBtn.MouseButton1Click:Connect(function()
+	if HITBOX_SIZE == 120 then
+		HITBOX_SIZE = 150
+	else
+		HITBOX_SIZE = 120
+	end
+	hitboxBtn.Text = "Hitbox: " .. HITBOX_SIZE
+end)
+
+-- Store original sizes
+local originalSizes = {}
+
+-- MAIN LOOP
+RunService.Heartbeat:Connect(function()
+	for _, v in pairs(Players:GetPlayers()) do
+		if v ~= player and v.Character then
+			local hrp = v.Character:FindFirstChild("HumanoidRootPart")
+			local hum = v.Character:FindFirstChildOfClass("Humanoid")
+
+			if hrp and hum and hum.Health > 0 then
+				-- Store original size if not already stored
+				if not originalSizes[hrp] then
+					originalSizes[hrp] = hrp.Size
+				end
+				
+				local oldCFrame = hrp.CFrame
+
+				-- HITBOX EXPANSION
+				hrp.Size = Vector3.new(HITBOX_SIZE, HITBOX_SIZE * 1.2, HITBOX_SIZE)
+				hrp.CFrame = oldCFrame
+				hrp.Transparency = HITBOX_TRANSPARENCY
+				hrp.Material = Enum.Material.Neon
+				hrp.CanCollide = false
+				hrp.Massless = true
+			end
+		end
+	end
+
+	-- AUTO HIT
+	if AUTO_ON then
+		local char = player.Character
+		if not char then return end
+		
+		local backpack = player:FindFirstChild("Backpack")
+		if not backpack then return end
+
+		-- Equip bat if not equipped
+		if not char:FindFirstChild("Bat") then
+			local bat = backpack:FindFirstChild("Bat")
+			if bat then
+				char.Humanoid:EquipTool(bat)
+			end
+		end
+
+		-- Activate tool
+		local tool = char:FindFirstChildOfClass("Tool")
+		if tool then
+			tool:Activate()
+		end
+	end
+end)
+
+-- Cleanup on player leaving
+Players.PlayerRemoving:Connect(function(plr)
+	if plr == player then
+		for hrp, _ in pairs(originalSizes) do
+			if hrp and hrp.Parent then
+				hrp.Size = originalSizes[hrp]
+			end
+		end
+	end
+end)
